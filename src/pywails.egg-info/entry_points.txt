@@ -1,0 +1,2 @@
+[console_scripts]
+pywails = pywails.cli:main
