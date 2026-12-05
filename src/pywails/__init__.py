@@ -4,7 +4,7 @@ from pywails.exporter import export
 from pywails.options import ExportOptions
 from pywails.target import Target
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "AppConfig",

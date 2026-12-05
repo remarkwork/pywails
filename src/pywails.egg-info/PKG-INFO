@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: pywails
-Version: 0.1.0
+Version: 0.1.1
 Summary: Package a folder of HTML, CSS and JS as a native desktop app, powered by Wails
 Author-email: remarkwork <krit.serv@gmail.com>
 License-Expression: MIT
@@ -70,7 +70,7 @@ Icons must match the target: `.png` for Linux, `.ico` for Windows, `.icns` for m
   - Arch / Manjaro: `sudo pacman -S webkit2gtk-4.1 gtk3`
   - Debian / Ubuntu / Mint: `sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0`
   - Fedora / RHEL: `sudo dnf install webkit2gtk4.1 gtk3`
-- **Windows branding:** embedding the name, version and icon into the exe uses [`rcedit`](https://github.com/electron/rcedit), which must be on `PATH`. Pass `ExportOptions(brand=False)` or `--no-brand` to skip it, for example when exporting a Windows app from Linux.
+- **Windows branding:** the name and version are written into the exe with [`rcedit`](https://github.com/electron/rcedit), which must be on `PATH`. The icon is written as icon resource 3, which Wails uses for the title bar, so the icon shows in the title bar, taskbar and Explorer. That native step needs a Windows host; exporting a Windows app from another OS sets the Explorer icon only. Pass `ExportOptions(brand=False)` or `--no-brand` to skip branding.
 - **Windows runtime:** the WebView2 runtime is required (preinstalled on Windows 11).
 
 ## Engine

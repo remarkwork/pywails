@@ -1,7 +1,9 @@
+import sys
 from pathlib import Path
 
 from pywails.config import AppConfig
 from pywails.platforms.base import Platform, run_tool
+from pywails.platforms.winres import set_window_icon
 
 
 class Windows(Platform):
@@ -10,14 +12,22 @@ class Windows(Platform):
     icon_suffix = ".ico"
 
     def brand(self, executable: Path, config: AppConfig) -> None:
-        command = [
-            "rcedit",
-            str(executable),
-            "--set-version-string", "ProductName", config.display_title,
-            "--set-version-string", "FileDescription", config.display_title,
-            "--set-file-version", config.version,
-            "--set-product-version", config.version,
-        ]
+        run_tool(
+            [
+                "rcedit",
+                str(executable),
+                "--set-version-string", "ProductName", config.display_title,
+                "--set-version-string", "FileDescription", config.display_title,
+                "--set-file-version", config.version,
+                "--set-product-version", config.version,
+            ]
+        )
         if config.icon:
-            command += ["--set-icon", str(config.icon)]
-        run_tool(command)
+            self._set_icon(executable, config.icon)
+
+    @staticmethod
+    def _set_icon(executable: Path, icon: Path) -> None:
+        if sys.platform == "win32":
+            set_window_icon(executable, icon)
+        else:
+            run_tool(["rcedit", str(executable), "--set-icon", str(icon)])
