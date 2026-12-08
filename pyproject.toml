@@ -11,7 +11,7 @@ requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "remarkwork", email = "krit.serv@gmail.com" }]
-keywords = ["wails", "desktop", "webview", "html", "packaging", "gui"]
+keywords = ["wails", "desktop", "webview", "html", "packaging", "gui", "storage"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
@@ -29,7 +29,6 @@ classifiers = [
 [project.urls]
 Homepage = "https://github.com/remarkwork/pywails"
 Issues = "https://github.com/remarkwork/pywails/issues"
-Engine = "https://github.com/remarkwork/pywails-engine"
 
 [project.scripts]
 pywails = "pywails.cli:main"
@@ -38,7 +37,7 @@ pywails = "pywails.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-pywails = ["bin/*/*"]
+pywails = ["bin/*/*", "assets/*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "pywails.__version__" }

@@ -1,13 +1,12 @@
 Metadata-Version: 2.4
 Name: pywails
-Version: 0.1.1
+Version: 0.2.0
 Summary: Package a folder of HTML, CSS and JS as a native desktop app, powered by Wails
 Author-email: remarkwork <krit.serv@gmail.com>
 License-Expression: MIT
 Project-URL: Homepage, https://github.com/remarkwork/pywails
 Project-URL: Issues, https://github.com/remarkwork/pywails/issues
-Project-URL: Engine, https://github.com/remarkwork/pywails-engine
-Keywords: wails,desktop,webview,html,packaging,gui
+Keywords: wails,desktop,webview,html,packaging,gui,storage
 Classifier: Development Status :: 3 - Alpha
 Classifier: Environment :: Console
 Classifier: Intended Audience :: Developers
@@ -26,63 +25,133 @@ Dynamic: license-file
 
 # pywails
 
-Turn a folder of HTML, CSS and JavaScript into a native desktop app from Python or the command line.
-The window is rendered by [Wails](https://wails.io) using the operating system's web view, so the apps are small and need no Electron or Chromium.
+Package a folder of HTML, CSS and JavaScript as a native desktop app.
+The window is rendered by [Wails](https://wails.io) using the operating system's web view, so apps stay small and need no Electron or Chromium.
+
+## Installation
 
 ```
 pip install pywails
 ```
 
-## Quick start
+Machines that run the exported app need:
+
+- **Linux:** `webkit2gtk-4.1` and `gtk3`. If they are missing, the app detects the distribution and shows the install command.
+  - Arch / Manjaro: `sudo pacman -S webkit2gtk-4.1 gtk3`
+  - Debian / Ubuntu / Mint: `sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0`
+  - Fedora / RHEL: `sudo dnf install webkit2gtk4.1 gtk3`
+- **Windows:** the WebView2 runtime (preinstalled on Windows 11).
+
+To embed the name, version and icon into a Windows exe, [`rcedit`](https://github.com/electron/rcedit) must be on `PATH` while exporting. Use `--no-brand` (or `ExportOptions(brand=False)`) to skip it.
+
+## Usage
+
+Put your site in a folder that contains an `index.html`, then export it.
 
 ```
 pywails export ./web --name demo --icon icon.png --size 900x600
 ```
 
 ```python
-from pywails import AppConfig, ExportOptions, export
+from pywails import AppConfig, ExportOptions, Storage, export
 
-export(
-    AppConfig(name="demo", source="web", icon="icon.png", width=900, height=600),
-    ExportOptions(layout="file", output="dist"),
+config = AppConfig(
+    name="demo",
+    source="web",
+    icon="icon.png",
+    width=900,
+    height=600,
+    storage=Storage(location="appdata", directory="demo"),
 )
+export(config, ExportOptions(layout="file", output="dist"))
 ```
 
-`source` must contain an `index.html`. `export` returns the path of the app it created.
+`export` returns the path of the app it created.
 
-## Layouts
-
-| layout | result |
+| option | meaning |
 | --- | --- |
-| `folder` (default) | an app folder, or a `.app` bundle on macOS |
-| `file` | one standalone executable with the web files embedded |
+| `layout` | `folder` (default) for an app folder, `file` for one standalone executable |
+| `name`, `title`, `version`, `identifier` | app name, window title, version, bundle identifier |
+| `icon` | `.png` on Linux, `.ico` on Windows, `.icns` on macOS |
+| `width`, `height`, `min_width`, `min_height` | window size in pixels |
+| `resizable`, `frameless`, `always_on_top`, `fullscreen` | window behaviour |
+| `storage` | where the app keeps its data, see below |
 
-## App options
+### Reading and writing files from JavaScript
 
-`name`, `title`, `version`, `identifier`, `icon`, `width`, `height`, `min_width`, `min_height`, `resizable`, `frameless`, `always_on_top`, `fullscreen`.
+Every exported app includes `pywails.js`. Load it and use `window.pywails.storage` to read and write files on the machine.
 
-Icons must match the target: `.png` for Linux, `.ico` for Windows, `.icns` for macOS.
+```html
+<script src="pywails.js"></script>
+```
 
-## Platform notes
+Files live in one storage directory, chosen with `Storage(location, directory)` or `--storage-location` and `--storage-dir`:
 
-- **Supported targets:** `linux-amd64` and `windows-amd64` ship in the wheel. Other targets raise `EngineNotFoundError`.
-- **Linux runtime:** apps need `webkit2gtk-4.1` and `gtk3`. If they are missing, the app detects the distribution and shows the install command instead of failing silently.
-  - Arch / Manjaro: `sudo pacman -S webkit2gtk-4.1 gtk3`
-  - Debian / Ubuntu / Mint: `sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0`
-  - Fedora / RHEL: `sudo dnf install webkit2gtk4.1 gtk3`
-- **Windows branding:** the name and version are written into the exe with [`rcedit`](https://github.com/electron/rcedit), which must be on `PATH`. The icon is written as icon resource 3, which Wails uses for the title bar, so the icon shows in the title bar, taskbar and Explorer. That native step needs a Windows host; exporting a Windows app from another OS sets the Explorer icon only. Pass `ExportOptions(brand=False)` or `--no-brand` to skip branding.
-- **Windows runtime:** the WebView2 runtime is required (preinstalled on Windows 11).
+| location | Windows | Linux | macOS |
+| --- | --- | --- | --- |
+| `appdata` (default) | `%APPDATA%\<directory>` | `~/.local/share/<directory>` | `~/Library/Application Support/<directory>` |
+| `executable` | next to the exe | next to the executable | next to the `.app` |
 
-## Engine
+`directory` defaults to the app name for `appdata`, and to the executable's own folder for `executable`. Names passed to the API are relative paths inside that directory; anything that escapes it, such as `..`, is rejected.
 
-The prebuilt binaries come from [pywails-engine](https://github.com/remarkwork/pywails-engine). Point `PYWAILS_ENGINE_DIR` at a folder of the form `<os>-<arch>/engine` to use your own build.
+| call | result |
+| --- | --- |
+| `readText(name)`, `writeText(name, text)` | text files |
+| `readJSON(name)`, `writeJSON(name, value)` | JSON files |
+| `readBytes(name)`, `writeBytes(name, data)` | any file as a `Uint8Array` (`writeBytes` also takes a `Blob` or `ArrayBuffer`) |
+| `readImage(name)`, `writeImage(name, source)` | images; `readImage` returns an object URL for `<img src>`, `writeImage` takes a `Blob` or a data URL |
+| `exists(name)`, `remove(name)`, `list(directory = "")`, `path()` | file management and the absolute storage path |
 
-## Development
+All calls return promises.
+
+## Example
+
+`web/index.html`:
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<title>Notes</title>
+<textarea id="note" rows="5" cols="40"></textarea>
+<p><button id="save">Save</button> <span id="where"></span></p>
+<input id="picture" type="file" accept="image/*">
+<p><img id="preview" width="200"></p>
+
+<script src="pywails.js"></script>
+<script>
+  const { storage } = window.pywails;
+  const note = document.getElementById("note");
+  const preview = document.getElementById("preview");
+
+  async function load() {
+    document.getElementById("where").textContent = await storage.path();
+    if (await storage.exists("notes.json")) {
+      note.value = (await storage.readJSON("notes.json")).text;
+    }
+    if (await storage.exists("images/picture.png")) {
+      preview.src = await storage.readImage("images/picture.png");
+    }
+  }
+
+  document.getElementById("save").onclick = () => storage.writeJSON("notes.json", { text: note.value });
+
+  document.getElementById("picture").onchange = async (event) => {
+    await storage.writeImage("images/picture.png", event.target.files[0]);
+    preview.src = await storage.readImage("images/picture.png");
+  };
+
+  load();
+</script>
+```
+
+Export and run it:
 
 ```
-pip install -e .
-python -m unittest discover -s tests -t .
+pywails export web --name notes --storage-location appdata --storage-dir notes
+./dist/notes/notes
 ```
+
+The note and the picture are saved under your application data folder and are loaded again the next time the app starts.
 
 ## License
 

@@ -19,7 +19,7 @@ from tests.support import ExportTestCase
 LINUX = Target("linux", "amd64")
 WINDOWS = Target("windows", "amd64")
 DARWIN = Target("darwin", "arm64")
-WEB_FILES = {"app.json", "web/index.html", "web/assets/app.js"}
+WEB_FILES = {"app.json", "web/index.html", "web/assets/app.js", "web/pywails.js"}
 
 
 def file_names(root):
@@ -70,6 +70,7 @@ class FolderLayoutTests(ExporterTestCase):
                 "Contents/Resources/app.json",
                 "Contents/Resources/web/index.html",
                 "Contents/Resources/web/assets/app.js",
+                "Contents/Resources/web/pywails.js",
             },
         )
         info = plistlib.loads((artifact / "Contents" / "Info.plist").read_bytes())

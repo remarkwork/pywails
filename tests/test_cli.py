@@ -40,6 +40,11 @@ class CliTests(ExportTestCase):
         self.assertTrue(manifest["frameless"])
         self.assertFalse(manifest["resizable"])
 
+    def test_storage_options(self):
+        self.install_engines(Target.host())
+        _, stdout, _ = self.run_cli("--name", "demo", "--storage-location", "executable", "--storage-dir", "data")
+        self.assertEqual(self.exported_manifest(stdout)["storage"], {"location": "executable", "directory": "data"})
+
     def test_file_layout(self):
         self.install_engines(Target.host())
         code, stdout, _ = self.run_cli("--name", "demo", "--layout", "file")

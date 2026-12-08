@@ -3,7 +3,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from pywails.config import AppConfig
+from pywails.config import STORAGE_LOCATIONS, AppConfig, Storage
 from pywails.errors import PyWailsError
 from pywails.exporter import export
 from pywails.layouts import LAYOUTS
@@ -35,6 +35,7 @@ def run_export(args: argparse.Namespace) -> int:
         frameless=args.frameless,
         always_on_top=args.always_on_top,
         fullscreen=args.fullscreen,
+        storage=Storage(args.storage_location, args.storage_dir),
     )
     options = ExportOptions(output=args.output, layout=args.layout, brand=args.brand)
     sys.stdout.write(f"{export(config, options)}\n")
@@ -56,6 +57,8 @@ def register_export(commands) -> None:
     parser.add_argument("--frameless", action="store_true")
     parser.add_argument("--always-on-top", action="store_true")
     parser.add_argument("--fullscreen", action="store_true")
+    parser.add_argument("--storage-location", choices=STORAGE_LOCATIONS, default="appdata")
+    parser.add_argument("--storage-dir", default="")
     parser.add_argument("--layout", choices=sorted(LAYOUTS), default="folder")
     parser.add_argument("--output", type=Path, default=Path("dist"))
     parser.set_defaults(handler=run_export)

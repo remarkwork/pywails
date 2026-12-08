@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 
 from pywails import engine
+from pywails.assets import HELPER_NAME, helper_script
 from pywails.config import AppConfig
 from pywails.options import ExportOptions
 from pywails.payload import Entry, attach, build_archive
@@ -13,6 +14,7 @@ from pywails.target import Target
 def content(config: AppConfig) -> list[Entry]:
     files = sorted(path for path in config.source.rglob("*") if path.is_file())
     entries = [Entry(f"web/{path.relative_to(config.source).as_posix()}", path.read_bytes()) for path in files]
+    entries.append(Entry(f"web/{HELPER_NAME}", helper_script()))
     entries.append(Entry("app.json", config.manifest()))
     if config.icon:
         entries.append(Entry(config.icon_entry, config.icon.read_bytes()))
